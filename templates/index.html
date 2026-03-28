@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ad Library Analyzer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0c0c0e;
+      --surface:  #141417;
+      --card:     #1c1c21;
+      --border:   #2a2a32;
+      --accent:   #6366f1;
+      --accent-h: #818cf8;
+      --text:     #e4e4f0;
+      --muted:    #6b6b80;
+      --success:  #34d399;
+      --error:    #f87171;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 48px 24px;
+    }
+
+    .wrap { max-width: 780px; margin: 0 auto; }
+
+    /* ── Header ── */
+    header { margin-bottom: 40px; }
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+    header p { margin-top: 6px; font-size: 0.875rem; color: var(--muted); }
+
+    /* ── Form card ── */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 36px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 80px; gap: 16px; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label { font-size: 0.75rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+
+    input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input::placeholder { color: var(--muted); }
+    input:focus { border-color: var(--accent); }
+
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    /* ── Button ── */
+    button {
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:hover:not(:disabled) { background: var(--accent-h); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Status bar ── */
+    #status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+      min-height: 18px;
+      text-align: center;
+    }
+    #status.err { color: var(--error); }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.on { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    #results { display: flex; flex-direction: column; gap: 16px; }
+
+    .results-header {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ad-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      animation: fadeUp 0.25s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .ad-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ad-page { font-size: 0.9rem; font-weight: 600; color: #fff; }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(99,102,241,0.15);
+      color: var(--accent-h);
+      border: 1px solid rgba(99,102,241,0.25);
+    }
+    .badge.active { background: rgba(52,211,153,0.12); color: var(--success); border-color: rgba(52,211,153,0.25); }
+
+    .ad-title {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .ad-caption {
+      font-size: 0.84rem;
+      color: #a0a0b8;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .ad-footer {
+      display: flex;
+      gap: 16px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .meta-item {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .meta-item span { color: var(--text); }
+
+    .video-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: var(--accent-h);
+      text-decoration: none;
+      padding: 4px 10px;
+      border: 1px solid rgba(99,102,241,0.3);
+      border-radius: 6px;
+      transition: background 0.15s;
+      margin-top: 12px;
+    }
+    .video-link:hover { background: rgba(99,102,241,0.1); }
+
+    .no-results {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.875rem;
+      padding: 32px;
+    }
+
+    /* ── Session token toggle ── */
+    .token-toggle {
+      font-size: 0.75rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+    .token-toggle:hover { color: var(--text); }
+    .token-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+    .token-toggle.open .arrow { transform: rotate(90deg); }
+
+    .token-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .token-panel.open { display: block; }
+    .token-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+    /* ── Chat messages ── */
+    .chat-msg { display: flex; gap: 10px; animation: fadeUp 0.2s ease both; }
+    .chat-msg.user { flex-direction: row-reverse; }
+
+    .chat-bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.855rem;
+      line-height: 1.65;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .chat-msg.user .chat-bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+    .chat-msg.assistant .chat-bubble {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    /* ── Starter chips ── */
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .chip {
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(99,102,241,0.1);
+      border: 1px solid rgba(99,102,241,0.25);
+      color: var(--accent-h);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .chip:hover { background: rgba(99,102,241,0.2); }
+
+    /* ── Typing indicator ── */
+    .typing-dots { display: flex; gap: 4px; align-items: center; padding: 2px 0; }
+    .typing-dots span {
+      width: 6px; height: 6px;
+      background: var(--muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* ── Tabs ── */
+    .tab-bar { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:24px; }
+    .tab-btn {
+      width:auto; margin-top:0; padding:10px 22px;
+      background:transparent; color:var(--muted);
+      border:none; border-bottom:2px solid transparent;
+      border-radius:0; font-size:0.85rem; font-weight:500; cursor:pointer;
+    }
+    .tab-btn:hover:not(:disabled) { background:transparent; color:var(--text); }
+    .tab-btn.active { color:var(--accent-h); border-bottom-color:var(--accent); }
+
+    /* ── Chat textarea ── */
+    #chatInput {
+      flex: 1; resize: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+      line-height: 1.5;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    #chatInput:focus { border-color: var(--accent); }
+    #chatInput::placeholder { color: var(--muted); }
+
+    #chatSendBtn {
+      width: auto;
+      padding: 10px 20px;
+      margin-top: 0;
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Ad Library Analyzer</h1>
+    <p>Fetch and inspect Facebook ad creatives by keyword and country.</p>
+  </header>
+
+  <div class="form-card">
+    <p class="section-label">Search</p>
+    <div class="grid-2">
+      <div class="field">
+        <label>Keyword</label>
+        <input id="query" type="text" placeholder="e.g. Honey Nuts" />
+      </div>
+      <div class="field">
+        <label>Country Code</label>
+        <input id="country" type="text" placeholder="e.g. BD" maxlength="4" />
+      </div>
+    </div>
+    <div class="field" style="max-width:120px">
+      <label>Max Ads</label>
+      <input id="max_ads" type="number" value="3" min="1" max="50" />
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="token-toggle" id="tokenToggle" onclick="toggleToken()">
+      <span class="arrow">›</span> Session Token
+      <span id="tokenStatus" style="color:var(--success);display:none">✓ saved</span>
+    </div>
+    <div class="token-panel" id="tokenPanel">
+      <div class="field" style="margin-bottom:0">
+        <label>LSD Token</label>
+        <input id="lsd" type="text" placeholder="Paste from DevTools → Network → graphql → Payload → lsd" oninput="saveLsd()" />
+      </div>
+      <p class="token-hint">
+        Only needed once. Open the Ad Library in your browser, run a search, then open DevTools → Network → filter "graphql" → click the request → Payload → copy the <code>lsd</code> value.<br>
+        Saved locally in your browser. If requests return 400, refresh this token.
+      </p>
+    </div>
+
+    <button id="fetchBtn" onclick="fetchAds()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btnLabel">Fetch Ads</span>
+    </button>
+    <div id="status"></div>
+  </div>
+
+  <div id="tabBar" style="display:none">
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tabAds"  onclick="switchTab('ads')">Ad Results</button>
+      <button class="tab-btn"        id="tabChat" onclick="switchTab('chat')">AI Chat</button>
+    </div>
+  </div>
+
+  <div id="resultsWrap" style="display:none">
+    <p class="results-header" id="resultsHeader"></p>
+    <div id="results"></div>
+  </div>
+
+  <!-- ── Chat Panel ── -->
+  <div id="chatWrap" style="display:none; padding-bottom:48px;">
+
+    <div class="form-card" style="padding:0; overflow:hidden; margin-bottom:0;">
+      <div style="padding:16px 22px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <p class="section-label" style="margin-bottom:0;">AI Analyst</p>
+        <span id="chatContext" style="font-size:0.72rem; color:var(--muted);"></span>
+      </div>
+
+      <div id="chatMessages"
+           style="height:380px; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px;">
+      </div>
+
+      <div style="padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:10px; align-items:flex-end;">
+        <textarea id="chatInput" rows="1" placeholder="Ask about the ads… (Enter to send, Shift+Enter for new line)"
+                  onkeydown="handleChatKey(event)"></textarea>
+        <button id="chatSendBtn" onclick="sendChat()">
+          <div class="spinner" id="chatSpinner"></div>
+          <span id="chatBtnLabel">Send</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  // ── Chat state ──
+  let currentAds = [], currentQuery = '', currentCountry = '', chatHistory = [];
+
+  // ── Tab switching ──
+  function switchTab(tab) {
+    document.getElementById('resultsWrap').style.display = tab === 'ads'  ? 'block' : 'none';
+    document.getElementById('chatWrap').style.display    = tab === 'chat' ? 'block' : 'none';
+    document.getElementById('tabAds').classList.toggle('active',  tab === 'ads');
+    document.getElementById('tabChat').classList.toggle('active', tab === 'chat');
+  }
+
+  // ── Session token (lsd) — persisted in localStorage ──
+  function saveLsd() {
+    const val = document.getElementById('lsd').value.trim();
+    if (val) localStorage.setItem('fb_lsd', val);
+    document.getElementById('tokenStatus').style.display = val ? 'inline' : 'none';
+  }
+
+  function toggleToken() {
+    const toggle = document.getElementById('tokenToggle');
+    const panel  = document.getElementById('tokenPanel');
+    toggle.classList.toggle('open');
+    panel.classList.toggle('open');
+  }
+
+  // Restore saved tokens on load
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedLsd = localStorage.getItem('fb_lsd');
+    if (savedLsd) {
+      document.getElementById('lsd').value = savedLsd;
+      document.getElementById('tokenStatus').style.display = 'inline';
+    }
+  });
+
+  async function fetchAds() {
+    const query   = document.getElementById('query').value.trim();
+    const country = document.getElementById('country').value.trim();
+    const lsd     = document.getElementById('lsd').value.trim();
+    const max_ads = parseInt(document.getElementById('max_ads').value) || 3;
+
+    if (!query || !country) {
+      setStatus('Keyword and country are required.', true);
+      return;
+    }
+
+    setLoading(true);
+    setStatus('Fetching ads…');
+    document.getElementById('resultsWrap').style.display = 'none';
+
+    try {
+      const res  = await fetch('/fetch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, country, lsd, max_ads }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) { setStatus(data.error || 'Unknown error.', true); return; }
+
+      renderAds(data.ads, query, country);
+      setStatus('');
+    } catch (e) {
+      setStatus('Network error: ' + e.message, true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderAds(ads, query, country) {
+    // Store for chatbot context
+    currentAds = ads || [];
+    currentQuery = query;
+    currentCountry = country;
+    chatHistory = [];
+
+    const wrap    = document.getElementById('resultsWrap');
+    const header  = document.getElementById('resultsHeader');
+    const container = document.getElementById('results');
+
+    container.innerHTML = '';
+
+    if (!ads || ads.length === 0) {
+      container.innerHTML = '<div class="no-results">No ads with captions found for this search.</div>';
+      header.textContent = '';
+      wrap.style.display = 'block';
+      return;
+    }
+
+    header.textContent = `${ads.length} ad${ads.length !== 1 ? 's' : ''} · "${query}" in ${country.toUpperCase()}`;
+    document.getElementById('tabBar').style.display = 'block';
+    showChatPanel();
+    switchTab('ads');
+
+    ads.forEach((ad, i) => {
+      const card = document.createElement('div');
+      card.className = 'ad-card';
+      card.style.animationDelay = `${i * 0.06}s`;
+
+      const isActive = ad.is_active ? '<span class="badge active">Active</span>' : '<span class="badge">Inactive</span>';
+      const title    = ad.title ? `<div class="ad-title">${esc(ad.title)}</div>` : '';
+
+      let footer = '';
+      if (ad.cta_text) footer += `<div class="meta-item">CTA <span>${esc(ad.cta_text)}</span></div>`;
+      if (ad.start_date) footer += `<div class="meta-item">Started <span>${formatDate(ad.start_date)}</span></div>`;
+      if (ad.impressions) {
+        const lb = ad.impressions.lower_bound || '?';
+        const ub = ad.impressions.upper_bound || '?';
+        footer += `<div class="meta-item">Impressions <span>${lb}–${ub}</span></div>`;
+      }
+
+      let videos = '';
+      if (ad.videos && ad.videos.length > 0) {
+        ad.videos.filter(Boolean).forEach((url, vi) => {
+          videos += `<a class="video-link" href="${esc(url)}" target="_blank" rel="noopener">
+            ▶ Video ${ad.videos.length > 1 ? vi + 1 : ''}
+          </a> `;
+        });
+      }
+
+      card.innerHTML = `
+        <div class="ad-meta">
+          <span class="ad-page">${esc(ad.page_name)}</span>
+          ${isActive}
+        </div>
+        ${title}
+        <div class="ad-caption">${esc(ad.caption)}</div>
+        ${videos}
+        ${footer ? `<div class="ad-footer">${footer}</div>` : ''}
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function setLoading(on) {
+    document.getElementById('fetchBtn').disabled = on;
+    document.getElementById('spinner').className = on ? 'spinner on' : 'spinner';
+    document.getElementById('btnLabel').textContent = on ? 'Fetching…' : 'Fetch Ads';
+  }
+
+  function setStatus(msg, isErr = false) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = isErr ? 'err' : '';
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '—';
+    return new Date(ts * 1000).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.activeElement.id !== 'chatInput') fetchAds();
+  });
+
+  // ── Chat panel ──
+  const STARTER_PROMPTS = [
+    "Which ad has the highest impressions?",
+    "What messaging hooks appear most often?",
+    "Summarize the key CTAs used",
+    "What makes the top-performing ads stand out?",
+    "Give me a competitive intelligence summary",
+  ];
+
+  function showChatPanel() {
+    document.getElementById('chatContext').textContent =
+      `${currentAds.length} ad${currentAds.length !== 1 ? 's' : ''} · "${currentQuery}" in ${currentCountry}`;
+
+    const thread = document.getElementById('chatMessages');
+    thread.innerHTML = '';
+
+    const intro = document.createElement('p');
+    intro.style.cssText = 'font-size:0.8rem;color:var(--muted);';
+    intro.textContent = `${currentAds.length} ads loaded. Ask me anything about them.`;
+    thread.appendChild(intro);
+
+    const grid = document.createElement('div');
+    grid.className = 'chip-grid';
+    STARTER_PROMPTS.forEach(prompt => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.textContent = prompt;
+      chip.onclick = () => {
+        document.getElementById('chatInput').value = prompt;
+        sendChat();
+      };
+      grid.appendChild(chip);
+    });
+    thread.appendChild(grid);
+  }
+
+  function appendMessage(role, content) {
+    const thread = document.getElementById('chatMessages');
+    const msg = document.createElement('div');
+    msg.className = `chat-msg ${role}`;
+    msg.innerHTML = `<div class="chat-bubble">${esc(content)}</div>`;
+    thread.appendChild(msg);
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function appendTypingIndicator() {
+    const thread = document.getElementById('chatMessages');
+    const msg = document.createElement('div');
+    msg.className = 'chat-msg assistant';
+    msg.id = 'typingIndicator';
+    msg.innerHTML = `<div class="chat-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+    thread.appendChild(msg);
+    thread.scrollTop = thread.scrollHeight;
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+  }
+
+  function handleChatKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+  }
+
+  async function sendChat() {
+    const input  = document.getElementById('chatInput');
+    const text   = input.value.trim();
+
+    if (!text) return;
+
+    input.value = '';
+    // Hide starter chips after first message
+    const chips = document.querySelector('#chatMessages .chip-grid');
+    if (chips) chips.style.display = 'none';
+
+    chatHistory.push({ role: 'user', content: text });
+    appendMessage('user', text);
+    setChatLoading(true);
+    appendTypingIndicator();
+
+    try {
+      const res  = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: chatHistory,
+          ads:      currentAds,
+          query:    currentQuery,
+          country:  currentCountry,
+        }),
+      });
+      const data = await res.json();
+      removeTypingIndicator();
+
+      if (!res.ok || data.error) {
+        appendMessage('assistant', `Error: ${data.error || 'Unknown error'}`);
+        chatHistory.pop();
+        return;
+      }
+
+      chatHistory.push({ role: 'assistant', content: data.reply });
+      appendMessage('assistant', data.reply);
+    } catch (e) {
+      removeTypingIndicator();
+      appendMessage('assistant', `Network error: ${e.message}`);
+      chatHistory.pop();
+    } finally {
+      setChatLoading(false);
+    }
+  }
+
+  function setChatLoading(on) {
+    document.getElementById('chatSendBtn').disabled = on;
+    document.getElementById('chatSpinner').className = on ? 'spinner on' : 'spinner';
+    document.getElementById('chatBtnLabel').textContent = on ? '…' : 'Send';
+  }
+</script>
+</body>
+</html>
