@@ -6,6 +6,7 @@ and generates a competitive intelligence report using Claude.
 """
 
 import re
+import os
 import sys
 import json
 import time
@@ -19,7 +20,8 @@ from datetime import datetime
 # STAGE 1 — FETCH
 # ─────────────────────────────────────────────
 
-GRAPHQL_URL = "https://www.facebook.com/api/graphql/"
+#GRAPHQL_URL = "https://www.facebook.com/api/graphql/"
+GRAPHQL_URL = os.getenv("FB_PROXY_URL", "https://www.facebook.com/api/graphql/")
 
 # Stable until Facebook redeploys (typically weeks). Override with FB_DOC_ID env var.
 import os as _os
